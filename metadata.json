@@ -1,0 +1,6 @@
+{
+  "name": "TCL 55T6D Home",
+  "description": "A dark-mode Google TV dashboard for the TCL 55T6D featuring customizable widgets, quick app access, HDMI input controls, and live animated wallpapers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

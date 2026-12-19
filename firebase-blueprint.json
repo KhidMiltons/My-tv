@@ -1,0 +1,246 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Publicly minimal owner profile metadata for a signed-in Google TV account (no PII stored here).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name shown on the TV profile."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional HTTPS avatar URL from Google profile."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["ownerId", "displayName", "photoUrl", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "User Private Info",
+      "description": "Isolated PII document storing the owner's verified Google email address.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified Google account email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when record was updated."
+        }
+      },
+      "required": ["ownerId", "email", "createdAt", "updatedAt"]
+    },
+    "DashboardSettings": {
+      "title": "Dashboard Settings",
+      "description": "Synced TCL 55T6D Google TV settings and launcher preferences for the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "greetingName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "wallpaperId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "pictureMode": {
+          "type": "string",
+          "enum": ["Cinema", "QLED Vivid", "Game 120Hz", "Sports"]
+        },
+        "soundMode": {
+          "type": "string",
+          "enum": ["Dolby Atmos", "Night", "Clear Voice", "Standard"]
+        },
+        "brightness": {
+          "type": "number"
+        },
+        "volume": {
+          "type": "number"
+        },
+        "muted": {
+          "type": "boolean"
+        },
+        "eyeComfort": {
+          "type": "boolean"
+        },
+        "wifiEnabled": {
+          "type": "boolean"
+        },
+        "wifiNetworkName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "bluetoothEnabled": {
+          "type": "boolean"
+        },
+        "bluetoothDeviceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "highContrast": {
+          "type": "boolean"
+        },
+        "largeText": {
+          "type": "boolean"
+        },
+        "clock24h": {
+          "type": "boolean"
+        },
+        "tempUnit": {
+          "type": "string",
+          "enum": ["C", "F"]
+        },
+        "cityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "tvLanguage": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "keyboardLayout": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "powerMode": {
+          "type": "string",
+          "enum": ["Low", "Moderate", "High"]
+        },
+        "autoStandbyMinutes": {
+          "type": "number"
+        },
+        "developerOptionsEnabled": {
+          "type": "boolean"
+        },
+        "vrr120HzEnabled": {
+          "type": "boolean"
+        },
+        "earcEnabled": {
+          "type": "boolean"
+        },
+        "privacyLocation": {
+          "type": "boolean"
+        },
+        "privacyUsageDiagnostics": {
+          "type": "boolean"
+        },
+        "privacyMicEnabled": {
+          "type": "boolean"
+        },
+        "closedCaptions": {
+          "type": "boolean"
+        },
+        "talkBackEnabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "greetingName",
+        "wallpaperId",
+        "pictureMode",
+        "soundMode",
+        "brightness",
+        "volume",
+        "muted",
+        "eyeComfort",
+        "wifiEnabled",
+        "wifiNetworkName",
+        "bluetoothEnabled",
+        "bluetoothDeviceName",
+        "highContrast",
+        "largeText",
+        "clock24h",
+        "tempUnit",
+        "cityId",
+        "tvLanguage",
+        "keyboardLayout",
+        "powerMode",
+        "autoStandbyMinutes",
+        "developerOptionsEnabled",
+        "vrr120HzEnabled",
+        "earcEnabled",
+        "privacyLocation",
+        "privacyUsageDiagnostics",
+        "privacyMicEnabled",
+        "closedCaptions",
+        "talkBackEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only TV user profile document without PII fields."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Owner-only isolated PII document storing verified Google email."
+    },
+    "/users/{userId}/settings/dashboard": {
+      "schema": { "$ref": "#/entities/DashboardSettings" },
+      "description": "Owner-only synced TCL 55T6D Google TV settings document."
+    }
+  }
+}

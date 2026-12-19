@@ -1,0 +1,164 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 80
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['ownerId', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'email', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDashboardSettings(data, userId) {
+      let requiredKeys = [
+        'ownerId', 'greetingName', 'wallpaperId', 'pictureMode', 'soundMode',
+        'brightness', 'volume', 'muted', 'eyeComfort',
+        'wifiEnabled', 'wifiNetworkName', 'bluetoothEnabled', 'bluetoothDeviceName',
+        'highContrast', 'largeText', 'clock24h', 'tempUnit', 'cityId',
+        'tvLanguage', 'keyboardLayout', 'powerMode', 'autoStandbyMinutes',
+        'developerOptionsEnabled', 'vrr120HzEnabled', 'earcEnabled',
+        'privacyLocation', 'privacyUsageDiagnostics', 'privacyMicEnabled',
+        'closedCaptions', 'talkBackEnabled', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.greetingName is string && data.greetingName.size() > 0 && data.greetingName.size() <= 40
+        && data.wallpaperId is string && data.wallpaperId.size() > 0 && data.wallpaperId.size() <= 64
+        && data.pictureMode in ['Cinema', 'QLED Vivid', 'Game 120Hz', 'Sports']
+        && data.soundMode in ['Dolby Atmos', 'Night', 'Clear Voice', 'Standard']
+        && data.brightness is number && data.brightness >= 15 && data.brightness <= 100
+        && data.volume is number && data.volume >= 0 && data.volume <= 100
+        && data.muted is bool
+        && data.eyeComfort is bool
+        && data.wifiEnabled is bool
+        && data.wifiNetworkName is string && data.wifiNetworkName.size() > 0 && data.wifiNetworkName.size() <= 64
+        && data.bluetoothEnabled is bool
+        && data.bluetoothDeviceName is string && data.bluetoothDeviceName.size() > 0 && data.bluetoothDeviceName.size() <= 64
+        && data.highContrast is bool
+        && data.largeText is bool
+        && data.clock24h is bool
+        && data.tempUnit in ['C', 'F']
+        && data.cityId is string && data.cityId.size() > 0 && data.cityId.size() <= 40
+        && data.tvLanguage is string && data.tvLanguage.size() >= 2 && data.tvLanguage.size() <= 40
+        && data.keyboardLayout is string && data.keyboardLayout.size() >= 2 && data.keyboardLayout.size() <= 40
+        && data.powerMode in ['Low', 'Moderate', 'High']
+        && data.autoStandbyMinutes is number && data.autoStandbyMinutes >= 0 && data.autoStandbyMinutes <= 480
+        && data.developerOptionsEnabled is bool
+        && data.vrr120HzEnabled is bool
+        && data.earcEnabled is bool
+        && data.privacyLocation is bool
+        && data.privacyUsageDiagnostics is bool
+        && data.privacyMicEnabled is bool
+        && data.closedCaptions is bool
+        && data.talkBackEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+
+      // Isolated PII document (email)
+      match /private/info {
+        allow get: if isValidId(userId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified() && isValidId(userId) && isOwner(userId)
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+      }
+
+      // Synced TCL 55T6D Google TV settings
+      match /settings/dashboard {
+        allow get: if isValidId(userId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+          && isValidDashboardSettings(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified() && isValidId(userId) && isOwner(userId)
+          && isValidDashboardSettings(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'greetingName', 'wallpaperId', 'pictureMode', 'soundMode',
+            'brightness', 'volume', 'muted', 'eyeComfort',
+            'wifiEnabled', 'wifiNetworkName', 'bluetoothEnabled', 'bluetoothDeviceName',
+            'highContrast', 'largeText', 'clock24h', 'tempUnit', 'cityId',
+            'tvLanguage', 'keyboardLayout', 'powerMode', 'autoStandbyMinutes',
+            'developerOptionsEnabled', 'vrr120HzEnabled', 'earcEnabled',
+            'privacyLocation', 'privacyUsageDiagnostics', 'privacyMicEnabled',
+            'closedCaptions', 'talkBackEnabled', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+      }
+    }
+  }
+}
